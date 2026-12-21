@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Панель сотрудника кафе</title>
+    <style>
+        * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, sans-serif; }
+        body { margin: 0; background: #f4f6f8; color: #2c3e50; padding: 20px 40px; }
+        .top-bar { display: flex; justify-content: space-between; align-items: center; background: #1e2d3b; color: white; padding: 15px 25px; border-radius: 10px; margin-bottom: 20px; }
+        .top-bar a { color: #f1c40f; text-decoration: none; font-weight: bold; }
+        .box { background: white; padding: 20px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); margin-bottom: 25px; }
+        .box-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #eee; padding-bottom: 10px; margin-bottom: 10px; }
+        .box-header h3 { margin: 0; }
+        h3 { margin-top: 0; border-bottom: 1px solid #eee; padding-bottom: 10px; }
+        .form-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+        input { padding: 8px 10px; border: 1px solid #ccc; border-radius: 6px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 14px; }
+        th, td { border: 1px solid #e1e4e8; padding: 8px; text-align: left; }
+        th { background: #f8f9fa; }
+        button { padding: 9px 20px; min-width: 120px; border: none; border-radius: 6px; cursor: pointer; font-weight: bold; font-size: 13px; }
+        .btn-green { background: #27ae60; color: white; }
+        .btn-blue { background: #2980b9; color: white; }
+        .btn-gray { background: #7f8c8d; color: white; }
+        .btn-red { background: #e74c3c; color: white; min-width: 42px; padding: 7px 10px; }
+        .thumb { width: 55px; height: 55px; object-fit: cover; border-radius: 6px; background: #eee; }
+        .section-divider { margin: 35px 0 15px; font-size: 18px; color: #1e2d3b; border-left: 4px solid #27ae60; padding-left: 10px; }
+    </style>
+</head>
+<body>
+
+<div class="top-bar">
+    <h2 style="margin:0;">⚙ Панель управления сотрудника кафе</h2>
+    <a href="/">← Перейти на сайт клиента</a>
+</div>
+
+<div class="box">
+    <div class="box-header">
+        <h3>📥 Поступающие заказы</h3>
+        <button class="btn-blue" onclick="saveAllOrders()">💾 Сохранить все заказы</button>
+    </div>
+    <table>
+        <thead>
+            <tr>
+                <th>№</th><th>Дата</th><th>Клиент</th><th>Телефон</th><th>Столик</th><th>Состав заказа</th><th>Сумма (₽)</th><th style="width:50px;"></th>
+            </tr>
+        </thead>
+        <tbody id="orders-body"></tbody>
+    </table>
+</div>
+
+<div class="box">
+    <div class="box-header">
+        <h3>📋 Меню блюд</h3>
+        <button class="btn-blue" onclick="saveAllMenu()">💾 Сохранить все блюда</button>
+    </div>
+    <table>
+        <thead>
+            <tr>
+                <th>№</th><th>Фото</th><th>Заменить фото (файл или ссылка)</th><th>Название</th><th>Описание</th><th>Вес</th><th>Цена (₽)</th><th>Доступно</th><th style="width:50px;"></th>
+            </tr>
+        </thead>
+        <tbody id="menu-body"></tbody>
+    </table>
+</div>
+
+<div class="box">
+    <div class="box-header">
+        <h3>👥 Список сотрудников</h3>
+        <button class="btn-blue" onclick="saveAllEmployees()">💾 Сохранить всех сотрудников</button>
+    </div>
+    <table>
+        <thead>
+            <tr>
+                <th>№</th><th>ФИО</th><th>Должность</th><th>Цех</th><th>Телефон</th><th style="width:50px;"></th>
+            </tr>
+        </thead>
+        <tbody id="employees-body"></tbody>
+    </table>
+</div>
+
+<div class="box">
+    <div class="box-header">
+        <h3>📦 Остатки</h3>
+        <button class="btn-blue" onclick="saveAllWarehouse()">💾 Сохранить все остатки</button>
+    </div>
+    <table>
+        <thead>
+            <tr><th>№</th><th>Название</th><th>Ед. изм.</th><th>Остаток</th><th style="width:50px;"></th></tr>
+        </thead>
+        <tbody id="warehouse-body"></tbody>
+    </table>
+</div>
+
+<h2 class="section-divider">➕ Добавление новых записей</h2>
+
+<div class="box">
+    <h3>🍽 Добавить новое блюдо</h3>
+    <div class="form-row">
+        <input type="text" id="new-name" placeholder="Название блюда">
+        <input type="text" id="new-cat" placeholder="Категория (напр. Супы)">
+        <input type="text" id="new-ceh" placeholder="Цех (напр. Горячий)">
+        <input type="text" id="new-weight" placeholder="Вес/объем (напр. 250 г)">
+        <input type="number" id="new-price" placeholder="Цена (₽)">
+        <input type="text" id="new-desc" placeholder="Описание" style="flex:1;">
+        <input type="text" id="new-img-url" placeholder="Ссылка на фото (https://...)">
+        <input type="file" id="new-image" accept="image/*">
+        <button class="btn-green" onclick="addDish()">+ Добавить блюдо</button>
+        <button class="btn-gray" onclick="clearDishForm()">🧹 Очистить</button>
+    </div>
+</div>
+
+<div class="box">
+    <h3>👤 Добавить нового сотрудника</h3>
+    <div class="form-row">
+        <input type="text" id="emp-fio" placeholder="ФИО сотрудника" style="flex:1;">
+        <input type="text" id="emp-role" placeholder="Должность (напр. Бариста)">
+        <input type="text" id="emp-ceh" placeholder="Цех (напр. Барная зона)">
+        <input type="text" id="emp-phone" placeholder="Телефон">
+        <button class="btn-green" onclick="addEmployee()">+ Добавить сотрудника</button>
+        <button class="btn-gray" onclick="clearEmployeeForm()">🧹 Очистить</button>
+    </div>
+</div>
+
+<div class="box">
+    <h3>🚚 Провести поставку</h3>
+    <div class="form-row">
+        <input type="text" id="sup-ing" placeholder="Ингредиент">
+        <input type="text" id="sup-unit" value="кг" style="width:70px;">
+        <input type="text" id="sup-supplier" placeholder="Поставщик">
+        <input type="number" id="sup-qty" placeholder="Кол-во">
+        <input type="number" id="sup-price" placeholder="Цена за ед.">
+        <button class="btn-blue" onclick="addSupply()">+ Оформить поставку</button>
+        <button class="btn-gray" onclick="clearSupplyForm()">🧹 Очистить</button>
+    </div>
+</div>
+
+<div class="box">
+    <h3>🥕 Добавить новый ингредиент</h3>
+    <div class="form-row">
+        <input type="text" id="ing-name" placeholder="Название ингредиента" style="flex:1;">
+        <input type="text" id="ing-unit" value="кг" placeholder="Ед. изм. (кг, л, шт)" style="width:120px;">
+        <input type="number" id="ing-stock" placeholder="Начальный остаток" step="0.1">
+        <button class="btn-green" onclick="addIngredient()">+ Добавить ингредиент</button>
+    </div>
+</div>
+
+<script>
+
+    const placeholderImg = "data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://w3.org' width='60' height='60'%3E%3Crect fill='%23eee' width='60' height='60'/%3E%3C/svg%3E";
+
+    let orderIds = [];
+    let menuIds = [];
+    let empIds = [];
+    let wareIds = [];
+
+    function resolveImage(val) {
+        if (!val) return placeholderImg;
+        if (val.startsWith('http://') || val.startsWith('https://')) return val;
+        return '/static/images/' + val;
+    }
+
+    // 1. ЗАКАЗЫ (без синей кнопки в строках, ровная нумерация 1, 2, 3...)
+    async function loadOrders() {
+        const res = await fetch('/api/staff/orders');
+        const orders = await res.json();
+        const tbody = document.getElementById('orders-body');
+        tbody.innerHTML = '';
+        orderIds = [];
+        orders.forEach((o, idx) => {
+            orderIds.push(o.ID_Zakaz);
+            const tr = document.createElement('tr');
+            tr.innerHTML =
+                '<td>' + (idx + 1) + '</td>' +
+                '<td>' + o.Дата + '</td>' +
+                '<td><input id="o-client-' + o.ID_Zakaz + '" value="' + o.Клиент + '"></td>' +
+                '<td><input id="o-phone-' + o.ID_Zakaz + '" value="' + o.Телефон + '" style="width:125px;"></td>' +
+                '<td><input type="number" id="o-table-' + o.ID_Zakaz + '" value="' + o.Столик + '" style="width:55px;"></td>' +
+                '<td style="font-size:12px;">' + (o.Состав || '—') + '</td>' +
+                '<td><input type="number" id="o-sum-' + o.ID_Zakaz + '" value="' + o.Сумма + '" style="width:75px;"></td>' +
+                '<td><button class="btn-red" onclick="deleteOrder(' + o.ID_Zakaz + ')">🗑</button></td>';
+            tbody.appendChild(tr);
+        });
+    }
+
+    async function saveAllOrders() {
+        for (const id of orderIds) {
+            await fetch('/api/staff/edit_order', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    zakaz_id: id,
+                    client: document.getElementById('o-client-' + id).value,
+                    phone: document.getElementById('o-phone-' + id).value,
+                    table: document.getElementById('o-table-' + id).value,
+                    sum: document.getElementById('o-sum-' + id).value
+                })
+            });
+        }
+        alert('Все заказы сохранены!');
+    }
+
+    async function deleteOrder(id) {
+        if (!confirm('Удалить заказ?')) return;
+        await fetch('/api/staff/delete_order', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ zakaz_id: id })
+        });
+        loadOrders();
+    }
+
+    // 2. БЛЮДА (без синей кнопки в строках)
+    async function loadMenu() {
+        const res = await fetch('/api/staff/menu');
+        const menu = await res.json();
+        const tbody = document.getElementById('menu-body');
+        tbody.innerHTML = '';
+        menuIds = [];
+        menu.forEach((d, idx) => {
+            menuIds.push(d.ID_Bludo);
+            const imgSrc = resolveImage(d.Картинка);
+            const tr = document.createElement('tr');
+            tr.innerHTML =
+                '<td>' + (idx + 1) + '</td>' +
+                '<td><img class="thumb" src="' + imgSrc + '" onerror="this.src=\'' + placeholderImg + '\'"></td>' +
+                '<td><input type="file" id="d-img-' + d.ID_Bludo + '" accept="image/*" style="width:165px; margin-bottom:4px;"><br>' +
+                '<input type="text" id="d-img-url-' + d.ID_Bludo + '" placeholder="или новая ссылка..." style="width:165px;"></td>' +
+                '<td><input id="d-name-' + d.ID_Bludo + '" value="' + d.Название + '"></td>' +
+                '<td><input id="d-desc-' + d.ID_Bludo + '" value="' + d.Описание + '"></td>' +
+                '<td><input id="d-weight-' + d.ID_Bludo + '" value="' + d.Вес_объем + '" style="width:80px;"></td>' +
+                '<td><input type="number" id="d-price-' + d.ID_Bludo + '" value="' + d.Цена + '" style="width:80px;"></td>' +
+                '<td><input type="checkbox" id="d-avail-' + d.ID_Bludo + '" ' + (d.Доступность ? 'checked' : '') + '></td>' +
+                '<td><button class="btn-red" onclick="deleteDish(' + d.ID_Bludo + ')">🗑</button></td>';
+            tbody.appendChild(tr);
+        });
+    }
+
+    async function saveAllMenu() {
+        for (const id of menuIds) {
+            const formData = new FormData();
+            formData.append('id', id);
+            formData.append('name', document.getElementById('d-name-' + id).value);
+            formData.append('description', document.getElementById('d-desc-' + id).value);
+            formData.append('weight', document.getElementById('d-weight-' + id).value);
+            formData.append('price', document.getElementById('d-price-' + id).value);
+            formData.append('available', document.getElementById('d-avail-' + id).checked);
+            formData.append('image_url', document.getElementById('d-img-url-' + id).value);
+
+            const fileInput = document.getElementById('d-img-' + id);
+            if (fileInput.files.length > 0) {
+                formData.append('image', fileInput.files[0]);
+            }
+            await fetch('/api/staff/edit_dish', { method: 'POST', body: formData });
+        }
+        alert('Все изменения блюд сохранены!');
+        loadMenu();
+    }
+
+    function clearDishForm() {
+        document.getElementById('new-name').value = '';
+        document.getElementById('new-cat').value = '';
+        document.getElementById('new-ceh').value = '';
+        document.getElementById('new-weight').value = '';
+        document.getElementById('new-price').value = '';
+        document.getElementById('new-desc').value = '';
+        document.getElementById('new-img-url').value = '';
+        document.getElementById('new-image').value = '';
+    }
+
+    async function addDish() {
+        const formData = new FormData();
+        formData.append('name', document.getElementById('new-name').value);
+        formData.append('category', document.getElementById('new-cat').value);
+        formData.append('ceh', document.getElementById('new-ceh').value);
+        formData.append('weight', document.getElementById('new-weight').value);
+        formData.append('price', document.getElementById('new-price').value);
+        formData.append('description', document.getElementById('new-desc').value);
+        formData.append('image_url', document.getElementById('new-img-url').value);
+
+        const fileInput = document.getElementById('new-image');
+        if (fileInput.files.length > 0) {
+            formData.append('image', fileInput.files[0]);
+        }
+
+        const res = await fetch('/api/staff/add_dish', { method: 'POST', body: formData });
+        const result = await res.json();
+        if (result.success) {
+            alert('Блюдо добавлено!');
+            clearDishForm();
+            loadMenu();
+        } else {
+            alert('Ошибка: ' + result.error);
+        }
+    }
+
+    async function deleteDish(id) {
+        if (!confirm('Удалить блюдо?')) return;
+        await fetch('/api/staff/delete_dish', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id: id })
+        });
+        loadMenu();
+    }
+
+    // 3. СОТРУДНИКИ
+    async function loadEmployees() {
+        const res = await fetch('/api/staff/employees');
+        const list = await res.json();
+        const tbody = document.getElementById('employees-body');
+        tbody.innerHTML = '';
+        empIds = [];
+        list.forEach((e, idx) => {
+            empIds.push(e.id);
+            const tr = document.createElement('tr');
+            tr.innerHTML =
+                '<td>' + (idx + 1) + '</td>' +
+                '<td><input id="e-fio-' + e.id + '" value="' + e.fio + '" style="width:240px;"></td>' +
+                '<td><input id="e-role-' + e.id + '" value="' + e.role + '"></td>' +
+                '<td>' + e.ceh + '</td>' +
+                '<td><input id="e-phone-' + e.id + '" value="' + e.phone + '"></td>' +
+                '<td><button class="btn-red" onclick="deleteEmployee(' + e.id + ')">🗑</button></td>';
+            tbody.appendChild(tr);
+        });
+    }
+
+    async function saveAllEmployees() {
+        for (const id of empIds) {
+            await fetch('/api/staff/edit_employee', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    id: id,
+                    fio: document.getElementById('e-fio-' + id).value,
+                    role: document.getElementById('e-role-' + id).value,
+                    phone: document.getElementById('e-phone-' + id).value
+                })
+            });
+        }
+        alert('Все сотрудники сохранены!');
+    } 
+    function clearEmployeeForm() {
+        document.getElementById('emp-fio').value = '';
+        document.getElementById('emp-role').value = '';
+        document.getElementById('emp-ceh').value = '';
+        document.getElementById('emp-phone').value = '';
+    }
+
+
+    async function addEmployee() {
+        const fio = document.getElementById('emp-fio').value.trim();
+        if (!fio) { alert('Укажите ФИО сотрудника!'); return; }
+        const res = await fetch('/api/staff/add_employee', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                fio: fio,
+                role: document.getElementById('emp-role').value,
+                ceh: document.getElementById('emp-ceh').value,
+                phone: document.getElementById('emp-phone').value
+            })
+        });
+        const result = await res.json();
+        if (result.success) {
+            alert('Сотрудник добавлен!');
+            document.getElementById('emp-fio').value = '';
+            document.getElementById('emp-role').value = '';
+            document.getElementById('emp-ceh').value = '';
+            document.getElementById('emp-phone').value = '';
+            loadEmployees();
+        } else {
+            alert('Ошибка: ' + result.error);
+        }
+    }
+
+    async function deleteEmployee(id) {
+        if (!confirm('Удалить сотрудника?')) return;
+        await fetch('/api/staff/delete_employee', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id: id })
+        });
+        loadEmployees();
+    }
+
+    // 4. СКЛАД И ПОСТАВКИ
+    async function loadWarehouse() {
+        const res = await fetch('/api/staff/warehouse');
+        const items = await res.json();
+        const tbody = document.getElementById('warehouse-body');
+        tbody.innerHTML = '';
+        wareIds = [];
+        items.forEach((i, idx) => {
+            wareIds.push(i.id);
+            const tr = document.createElement('tr');
+            tr.innerHTML =
+                '<td>' + (idx + 1) + '</td>' +
+                '<td><input id="w-name-' + i.id + '" value="' + i.name + '"></td>' +
+                '<td><input id="w-unit-' + i.id + '" value="' + i.unit + '" style="width:70px;"></td>' +
+                '<td><input type="number" id="w-stock-' + i.id + '" value="' + i.stock + '" style="width:90px;"></td>' +
+                '<td><button class="btn-red" onclick="deleteIng(' + i.id + ')">🗑</button></td>';
+            tbody.appendChild(tr);
+        });
+    }
+
+    async function saveAllWarehouse() {
+        for (const id of wareIds) {
+            await fetch('/api/staff/edit_ingredient', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    id: id,
+                    name: document.getElementById('w-name-' + id).value,
+                    unit: document.getElementById('w-unit-' + id).value,
+                    stock: document.getElementById('w-stock-' + id).value
+                })
+            });
+        }
+        alert('Все остатки сохранены!');
+    }
+
+    function clearSupplyForm() {
+        document.getElementById('sup-ing').value = '';
+        document.getElementById('sup-unit').value = 'кг';
+        document.getElementById('sup-supplier').value = '';
+        document.getElementById('sup-qty').value = '';
+        document.getElementById('sup-price').value = '';
+    }
+
+    async function addSupply() {
+        await fetch('/api/staff/add_supply', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                ingred_name: document.getElementById('sup-ing').value,
+                unit: document.getElementById('sup-unit').value,
+                supplier: document.getElementById('sup-supplier').value,
+                qty: document.getElementById('sup-qty').value,
+                buy_price: document.getElementById('sup-price').value
+            })
+        });
+        alert('Поставка проведена и записана!');
+        clearSupplyForm();
+        loadWarehouse();
+    }
+
+    async function deleteIng(id) {
+        if (!confirm('Удалить ингредиент?')) return;
+        await fetch('/api/staff/delete_ingredient', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id: id })
+        });
+        loadWarehouse();
+    }
+
+    loadOrders();
+    loadMenu();
+    loadEmployees();
+    loadWarehouse();
+</script>
+</body>
+</html>

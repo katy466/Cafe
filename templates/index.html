@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Кафе — Онлайн-меню</title>
+    <style>
+        * { box-sizing: border-box; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        body { margin: 0; background: #f4f6f8; color: #2c3e50; }
+        header { background: #1e2d3b; color: white; padding: 15px 40px; display: flex; justify-content: space-between; align-items: center; }
+        header h1 { margin: 0; font-size: 20px; }
+        header a { color: #f1c40f; text-decoration: none; font-weight: bold; }
+        .container { display: flex; gap: 25px; padding: 25px 40px; align-items: flex-start; }
+        .menu-section { flex: 2.3; }
+        .cart-section { flex: 1; background: white; padding: 20px; border-radius: 10px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); position: sticky; top: 20px; }
+        h2 { margin-top: 0; font-size: 18px; border-bottom: 1px solid #eee; padding-bottom: 10px; }
+        .menu-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 18px; }
+        .card { background: white; border-radius: 10px; padding: 15px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); display: flex; flex-direction: column; justify-content: space-between; }
+        .card img { width: 100%; height: 150px; object-fit: cover; border-radius: 8px; margin-bottom: 10px; background: #eef1f5; }
+        .card-meta { font-size: 11px; color: #888; text-transform: uppercase; margin-bottom: 4px; }
+        .card-title { font-size: 16px; font-weight: bold; margin-bottom: 6px; }
+        .card-desc { font-size: 12px; color: #666; margin-bottom: 14px; flex-grow: 1; }
+        .card-footer { display: flex; justify-content: space-between; align-items: center; }
+        .price { font-weight: bold; color: #27ae60; font-size: 16px; }
+        .btn-add { background: #27ae60; color: white; border: none; padding: 7px 12px; border-radius: 6px; cursor: pointer; font-weight: bold; }
+        .btn-add:hover { background: #219150; }
+        .cart-item { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid #f0f0f0; font-size: 14px; }
+        .qty-controls button { border: 1px solid #ccc; background: #fff; padding: 2px 7px; border-radius: 4px; cursor: pointer; margin: 0 3px; }
+        .form-group { margin-bottom: 12px; }
+        .form-group label { display: block; font-size: 13px; margin-bottom: 4px; color: #555; }
+        .form-group input { width: 100%; padding: 8px 10px; border: 1px solid #ddd; border-radius: 6px; }
+        .btn-submit { width: 100%; background: #27ae60; color: white; border: none; padding: 11px; border-radius: 6px; font-size: 15px; font-weight: bold; cursor: pointer; margin-bottom: 8px; }
+        .btn-clear { width: 100%; background: #e74c3c; color: white; border: none; padding: 9px; border-radius: 6px; font-size: 14px; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>☕ Кафе — Меню</h1>
+    <div>
+        В корзине: <strong id="header-count">0</strong> шт. | 
+        <a href="/staff">⚙ Данные →</a>
+    </div>
+</header>
+
+<div class="container">
+    <div class="menu-section">
+        <h2>📖 Меню кафе</h2>
+        <div class="menu-grid" id="menu-grid">Загрузка меню...</div>
+    </div>
+
+    <div class="cart-section">
+        <h2>🛒 Ваш заказ</h2>
+        <div id="cart-items">Корзина пуста. Выберите блюда из меню.</div>
+        <h3 style="margin: 15px 0;">Итого: <span id="total-price">0</span> ₽</h3>
+
+        <h4>Данные для заказа</h4>
+        <div class="form-group">
+            <label>Ваше имя:</label>
+            <input type="text" id="client-name" placeholder="Например: Анна Смирнова">
+        </div>
+        <div class="form-group">
+            <label>Телефон:</label>
+            <input type="text" id="client-phone" placeholder="+7 (912) 000-00-00">
+        </div>
+        <div class="form-group">
+            <label>Номер столика (0 — если навынос):</label>
+            <input type="number" id="table-num" value="1" min="0">
+        </div>
+
+        <button class="btn-submit" onclick="submitOrder()">✅ Подтвердить и отправить</button>
+        <button class="btn-clear" onclick="clearCart()">🗑 Очистить корзину</button>
+    </div>
+</div>
+
+<script>
+    let menuData = [];
+    let cart = [];
+
+    const placeholderImg = "data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='150' viewBox='0 0 300 150'%3E%3Crect fill='%23eef1f5' width='300' height='150'/%3E%3Ctext fill='%2399a3ad' font-family='sans-serif' font-size='16' x='50%25' y='50%25' text-anchor='middle' dy='.3em'%3EНет фото%3C/text%3E%3C/svg%3E";
+
+    function resolveImage(val) {
+        if (!val) return placeholderImg;
+        if (val.startsWith('http://') || val.startsWith('https://')) return val;
+        return `/static/images/${val}`;
+    }
+
+    async function loadMenu() {
+        const res = await fetch('/api/menu');
+        menuData = await res.json();
+        const grid = document.getElementById('menu-grid');
+        grid.innerHTML = '';
+
+        menuData.forEach(dish => {
+            const imgSrc = resolveImage(dish.Картинка);
+            const card = document.createElement('div');
+            card.className = 'card';
+            card.innerHTML = `
+                <div>
+                    <img src="${imgSrc}" onerror="this.src='${placeholderImg}'" alt="${dish.Название}">
+                    <div class="card-meta">${dish.Категория} • ${dish.Вес_объем}</div>
+                    <div class="card-title">${dish.Название}</div>
+                    <div class="card-desc">${dish.Описание}</div>
+                </div>
+                <div class="card-footer">
+                    <span class="price">${dish.Цена} ₽</span>
+                    <button class="btn-add" onclick="addToCart(${dish.ID_Bludo})">+ В заказ</button>
+                </div>
+            `;
+            grid.appendChild(card);
+        });
+    }
+
+    function addToCart(id) {
+        const dish = menuData.find(d => Number(d.ID_Bludo) === Number(id));
+        if (!dish) return;
+
+        const existing = cart.find(item => Number(item.id) === Number(id));
+        if (existing) {
+            existing.qty += 1;
+        } else {
+            cart.push({
+                id: Number(dish.ID_Bludo),
+                name: dish.Название,
+                price: Number(dish.Цена),
+                qty: 1
+            });
+        }
+        renderCart();
+    }
+
+    function changeQty(id, delta) {
+        const idx = cart.findIndex(item => Number(item.id) === Number(id));
+        if (idx === -1) return;
+        cart[idx].qty += delta;
+        if (cart[idx].qty <= 0) {
+            cart.splice(idx, 1);
+        }
+        renderCart();
+    }
+
+        function clearCart() {
+        cart = [];
+        document.getElementById('client-name').value = '';
+        document.getElementById('client-phone').value = '';
+        document.getElementById('table-num').value = '1';
+        renderCart();
+    }
+
+
+    function renderCart() {
+        const container = document.getElementById('cart-items');
+        let total = 0;
+        let count = 0;
+
+        if (cart.length === 0) {
+            container.innerHTML = 'Корзина пуста. Выберите блюда из меню.';
+            document.getElementById('total-price').textContent = '0';
+            document.getElementById('header-count').textContent = '0';
+            return;
+        }
+
+        container.innerHTML = '';
+        cart.forEach(item => {
+            const sum = item.price * item.qty;
+            total += sum;
+            count += item.qty;
+
+            const row = document.createElement('div');
+            row.className = 'cart-item';
+            row.innerHTML = `
+                <div>
+                    <strong>${item.name}</strong><br>
+                    <small>${item.price} ₽ × ${item.qty}</small>
+                </div>
+                <div class="qty-controls">
+                    <button onclick="changeQty(${item.id}, -1)">-</button>
+                    <span>${item.qty}</span>
+                    <button onclick="changeQty(${item.id}, 1)">+</button>
+                    <strong style="margin-left:8px;">${sum} ₽</strong>
+                </div>
+            `;
+            container.appendChild(row);
+        });
+
+        document.getElementById('total-price').textContent = total;
+        document.getElementById('header-count').textContent = count;
+    }
+
+    async function submitOrder() {
+        if (cart.length === 0) {
+            alert('Добавьте хотя бы одно блюдо в корзину!');
+            return;
+        }
+        const name = document.getElementById('client-name').value.trim();
+        const phone = document.getElementById('client-phone').value.trim();
+        const tableNum = document.getElementById('table-num').value || 0;
+
+        if (!name || !phone) {
+            alert('Пожалуйста, укажите ваше имя и телефон.');
+            return;
+        }
+
+        const totalPrice = cart.reduce((acc, item) => acc + item.price * item.qty, 0);
+
+        const res = await fetch('/api/orders/create', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                client_name: name,
+                client_phone: phone,
+                table_num: tableNum,
+                items: cart,
+                total_price: totalPrice
+            })
+        });
+
+        const result = await res.json();
+        if (result.success) {
+            alert(`Заказ №${result.zakaz_id} успешно оформлен!`);
+            clearCart();
+        } else {
+            alert('Ошибка при оформлении заказа: ' + result.error);
+        }
+    }
+
+    loadMenu();
+</script>
+</body>
+</html>
